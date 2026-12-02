@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog — Campus Marketplace</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; }
+    header { padding: 16px 24px; border-bottom: 2px solid #1a4f8a; }
+    header a { color: #1a4f8a; }
+    main { padding: 24px; }
+    .error-banner { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6c0;
+      padding: 10px 14px; border-radius: 4px; margin: 12px 0; display: none; }
+    .filters { display: flex; gap: 12px; margin-bottom: 16px; }
+    .filters input, .filters select { padding: 6px 8px; font-size: 14px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #ccc; border-radius: 6px; padding: 12px; cursor: pointer; }
+    .card:hover { border-color: #1a4f8a; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .muted { color: #666; font-size: 13px; }
+    #detail { border: 1px solid #1a4f8a; border-radius: 6px; padding: 16px; margin-bottom: 16px; display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Campus Marketplace — Catalog</h1>
+    <a href="/index.html">Home</a>
+  </header>
+  <main>
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <div class="filters">
+      <input type="search" id="search" placeholder="Search products...">
+      <select id="category">
+        <option value="">All categories</option>
+      </select>
+    </div>
+
+    <div id="detail"></div>
+    <p id="count" class="muted"></p>
+    <div id="catalog-list" class="products"></div>
+  </main>
+
+  <!-- app.js gives us apiFetch(), showBanner(), hideBanner() and escapeHtml() -->
+  <script src="/app.js"></script>
+  <script>
+    'use strict';
+
+    const categoryNames = {};   // category id -> name
+
+    // Fill the category dropdown: GET /api/catalog/categories
+    async function loadCategories() {
+      const res = await apiFetch('/api/catalog/categories');
+      if (!res || !res.ok) return;
+      const body = await res.json();
+      const select = document.getElementById('category');
+      body.data.forEach((c) => {
+        categoryNames[c.id] = c.name;
+        select.innerHTML += `<option value="${c.id}">${escapeHtml(c.name)}</option>`;
+      });
+    }
+
+    // Show products: GET /api/catalog/products?q=...&category_id=...
+    async function loadCatalog() {
+      const q = document.getElementById('search').value.trim();
+      const categoryId = document.getElementById('category').value;
+
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (categoryId) params.set('category_id', categoryId);
+
+      const res = await apiFetch('/api/catalog/products?' + params);
+      if (!res || !res.ok) return;   // apiFetch already showed the banner on 503
+      hideBanner();
+
+      const body = await res.json();
+      document.getElementById('count').textContent = body.data.length + ' product(s)';
+      document.getElementById('catalog-list').innerHTML = body.data.map((p) => `
+        <div class="card" onclick="showProduct(${p.id})">
+          <h3>${escapeHtml(p.name)}</h3>
+          <div>$${Number(p.price).toFixed(2)}</div>
+          <div class="muted">${escapeHtml(categoryNames[p.category_id] || '')}</div>
+          <div class="muted">${p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</div>
+        </div>`).join('');
+    }
+
+    // Show one product: GET /api/catalog/products/{id}
+    async function showProduct(id) {
+      const res = await apiFetch('/api/catalog/products/' + id);
+      if (!res) return;
+      const box = document.getElementById('detail');
+
+      if (res.status === 404) {
+        box.innerHTML = '<p>Product not found.</p>';
+      } else {
+        const p = await res.json();
+        box.innerHTML = `
+          <h2>${escapeHtml(p.name)}</h2>
+          <p>Price: $${Number(p.price).toFixed(2)}</p>
+          <p>Category: ${escapeHtml(categoryNames[p.category_id] || '')}</p>
+          <p>Stock: ${p.stock}</p>
+          <button onclick="document.getElementById('detail').style.display='none'">Close</button>`;
+      }
+      box.style.display = 'block';
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadCategories();
+      await loadCatalog();
+      document.getElementById('search').addEventListener('input', loadCatalog);
+      document.getElementById('category').addEventListener('change', loadCatalog);
+    });
+  </script>
+</body>
+</html>
