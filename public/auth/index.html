@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #667085;
+    --line: #d9dde5;
+    --accent: #2457c5;
+    --accent-text: #ffffff;
+    --error: #b42318;
+    --error-bg: #fdecea;
+    --ok: #0b6b3a;
+    --ok-bg: #e6f4ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 22rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.5rem;
+  }
+  h1 { font-size: 1.25rem; margin: 0 0 1rem; }
+  .tabs { display: flex; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    flex: 1;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: .5rem;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  label { display: block; font-size: .875rem; margin-bottom: .25rem; }
+  input {
+    width: 100%;
+    padding: .55rem .65rem;
+    margin-bottom: .25rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  input[aria-invalid="true"] { border-color: var(--error); }
+  .field-error { color: var(--error); font-size: .8125rem; min-height: 1.1rem; margin-bottom: .5rem; }
+  .primary {
+    width: 100%;
+    margin-top: .5rem;
+    padding: .6rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent-text);
+    background: var(--accent);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .secondary {
+    width: 100%;
+    margin-top: 1rem;
+    padding: .6rem;
+    font: inherit;
+    color: var(--text);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: progress; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .message { margin-top: 1rem; padding: .6rem .75rem; border-radius: 6px; font-size: .875rem; }
+  .message.error { background: var(--error-bg); color: var(--error); }
+  .message.ok { background: var(--ok-bg); color: var(--ok); }
+  .message:empty { display: none; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Signed-out view -->
+  <section id="guest-view" hidden>
+    <h1>Welcome</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-login" aria-selected="true">Log in</button>
+      <button type="button" role="tab" id="tab-register" aria-selected="false">Create account</button>
+    </div>
+
+    <form id="auth-form" novalidate>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <div class="field-error" id="err-username"></div>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <div class="field-error" id="err-password"></div>
+
+      <button class="primary" type="submit" id="submit-btn">Log in</button>
+    </form>
+  </section>
+
+  <!-- Signed-in view -->
+  <section id="user-view" hidden>
+    <h1>Your account</h1>
+    <dl>
+      <dt>ID</dt><dd id="u-id"></dd>
+      <dt>Username</dt><dd id="u-username"></dd>
+      <dt>Role</dt><dd id="u-role"></dd>
+    </dl>
+    <button class="secondary" type="button" id="logout-btn">Log out</button>
+  </section>
+
+  <div id="message" class="message" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+  // Change this to wherever your auth router is mounted.
+  const API_BASE = '/api/auth';
+
+  const $ = (id) => document.getElementById(id);
+  let mode = 'login'; // 'login' | 'register'
+
+  const ERROR_TEXT = {
+    VALIDATION: 'Please fix the highlighted fields.',
+    USERNAME_TAKEN: 'That username is already taken.',
+    INVALID_CREDENTIALS: 'Incorrect username or password.',
+    AUTH_REQUIRED: 'You are not logged in.',
+    METHOD_NOT_ALLOWED: 'Request method not allowed.',
+    NOT_FOUND: 'Endpoint not found. Check API_BASE in this file.'
+  };
+
+  async function api(path, method, body) {
+    const res = await fetch(API_BASE + path, {
+      method,
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* empty or non-JSON body */ }
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function errorCode(data) {
+    if (!data) return null;
+    if (typeof data.error === 'string') return data.error;
+    if (data.error && typeof data.error.code === 'string') return data.error.code;
+    if (typeof data.code === 'string') return data.code;
+    return null;
+  }
+
+  function showMessage(text, type) {
+    const el = $('message');
+    el.textContent = text || '';
+    el.className = 'message' + (text ? ' ' + type : '');
+  }
+
+  function clearFieldErrors() {
+    ['username', 'password'].forEach((f) => {
+      $('err-' + f).textContent = '';
+      $(f).removeAttribute('aria-invalid');
+    });
+  }
+
+  function showFieldErrors(fields) {
+    Object.keys(fields || {}).forEach((f) => {
+      if (!$('err-' + f)) return;
+      $('err-' + f).textContent = fields[f] === 'required' ? 'This field is required.' : String(fields[f]);
+      $(f).setAttribute('aria-invalid', 'true');
+    });
+  }
+
+  function setMode(next) {
+    mode = next;
+    const isLogin = mode === 'login';
+    $('tab-login').setAttribute('aria-selected', isLogin);
+    $('tab-register').setAttribute('aria-selected', !isLogin);
+    $('submit-btn').textContent = isLogin ? 'Log in' : 'Create account';
+    $('password').autocomplete = isLogin ? 'current-password' : 'new-password';
+    clearFieldErrors();
+    showMessage('');
+  }
+
+  function showUser(user) {
+    $('u-id').textContent = user.id;
+    $('u-username').textContent = user.username;
+    $('u-role').textContent = user.is_admin ? 'Admin' : 'Member';
+    $('guest-view').hidden = true;
+    $('user-view').hidden = false;
+  }
+
+  function showGuest() {
+    $('user-view').hidden = true;
+    $('guest-view').hidden = false;
+    $('auth-form').reset();
+  }
+
+  async function checkSession() {
+    try {
+      const r = await api('/me', 'GET');
+      if (r.ok) showUser(r.data); else showGuest();
+    } catch (e) {
+      showGuest();
+      showMessage('Could not reach the server.', 'error');
+    }
+  }
+
+  $('tab-login').addEventListener('click', () => setMode('login'));
+  $('tab-register').addEventListener('click', () => setMode('register'));
+
+  $('auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors();
+    showMessage('');
+
+    const payload = {
+      username: $('username').value.trim(),
+      password: $('password').value
+    };
+    const btn = $('submit-btn');
+    btn.disabled = true;
+
+    try {
+      const r = await api(mode === 'login' ? '/login' : '/register', 'POST', payload);
+
+      if (r.ok && mode === 'login') {
+        showMessage('');
+        showUser(r.data);
+      } else if (r.ok) {
+        // Registered: log in right away with the same credentials.
+        const l = await api('/login', 'POST', payload);
+        if (l.ok) { showMessage(''); showUser(l.data); }
+        else { setMode('login'); showMessage('Account created. Log in to continue.', 'ok'); }
+      } else {
+        const code = errorCode(r.data);
+        if (r.data && r.data.fields) showFieldErrors(r.data.fields);
+        showMessage(ERROR_TEXT[code] || 'Something went wrong (' + r.status + ').', 'error');
+      }
+    } catch (err) {
+      showMessage('Could not reach the server.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('logout-btn').addEventListener('click', async () => {
+    try { await api('/logout', 'POST'); } catch (e) { /* ignore */ }
+    showMessage('You have been logged out.', 'ok');
+    showGuest();
+  });
+
+  checkSession();
+</script>
+</body>
+</html>
