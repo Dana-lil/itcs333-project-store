@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders | Campus Marketplace</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      color: #263238;
+    }
+
+    header {
+      background: #243b53;
+      color: white;
+      padding: 25px 8%;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+    }
+
+    header p {
+      margin: 0;
+      color: #d9e2ec;
+    }
+
+    nav {
+      margin-top: 18px;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin-right: 18px;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 35px auto;
+      padding: 0 20px;
+    }
+
+    .section-title {
+      margin-bottom: 20px;
+    }
+
+    .section-title h2 {
+      margin-bottom: 6px;
+    }
+
+    .section-title p {
+      color: #627d98;
+      margin-top: 0;
+    }
+
+    #error-banner {
+      display: none;
+      background: #ffe3e3;
+      color: #9b1c1c;
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      font-size: 21px;
+    }
+
+    .order-card {
+      border: 1px solid #d9e2ec;
+      border-radius: 10px;
+      padding: 17px;
+      margin-bottom: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .order-card:hover {
+      border-color: #486581;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .order-number {
+      font-weight: bold;
+      color: #243b53;
+    }
+
+    .order-date {
+      color: #829ab1;
+      font-size: 13px;
+    }
+
+    .order-total {
+      font-size: 19px;
+      font-weight: bold;
+      color: #16805d;
+      margin: 12px 0;
+    }
+
+    button {
+      background: #334e68;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #243b53;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .checkout-button {
+      background: #16805d;
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      margin-top: 10px;
+    }
+
+    .checkout-button:hover {
+      background: #116149;
+    }
+
+    .empty-message {
+      color: #829ab1;
+      text-align: center;
+      padding: 25px 10px;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #edf1f5;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: #627d98;
+    }
+
+    .item-card {
+      background: #f4f6f9;
+      padding: 13px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .item-card p {
+      margin: 5px 0;
+    }
+
+    .success-message {
+      display: none;
+      background: #d8f3dc;
+      color: #1b4332;
+      padding: 13px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .error-message {
+      display: none;
+      background: #ffe3e3;
+      color: #9b1c1c;
+      padding: 13px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #829ab1;
+    }
+
+    @media (max-width: 750px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .order-top {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>My Orders</h1>
+    <p>Track your purchases and view your order details.</p>
+
+    <nav>
+      <a href="/">Home</a>
+      <a href="/catalog/">Catalog</a>
+      <a href="/orders/">My Orders</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <div id="error-banner"></div>
+    <div id="success-message" class="success-message"></div>
+    <div id="order-error" class="error-message"></div>
+
+    <div class="section-title">
+      <h2>Order Dashboard</h2>
+      <p>Review your previous purchases and manage your orders.</p>
+    </div>
+
+    <div class="layout">
+
+      <!-- Order History -->
+      <section class="panel">
+        <h2>Order History</h2>
+        <p>All your previous orders appear here.</p>
+
+        <div id="order-list">
+          <p class="empty-message">Loading orders...</p>
+        </div>
+
+        <button type="button" onclick="loadOrders()">
+          Refresh Orders
+        </button>
+      </section>
+
+      <!-- Order Details -->
+      <section class="panel">
+        <h2>Order Details</h2>
+
+        <div id="order-details">
+          <p class="empty-message">
+            Select an order to view its details.
+          </p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Checkout -->
+    <section class="panel" style="margin-top: 22px;">
+      <h2>Checkout</h2>
+      <p>Ready to complete your purchase?</p>
+
+      <p>
+        Your current cart will be converted into an order.
+      </p>
+
+      <button
+        type="button"
+        class="checkout-button"
+        id="checkout-button"
+        onclick="checkout()">
+        Complete Purchase
+      </button>
+    </section>
+
+  </main>
+
+  <footer>
+    Campus Marketplace - ITCS333 Group Project
+  </footer>
+
+  <script src="/app.js"></script>
+
+  <script>
+    const orderList = document.getElementById('order-list');
+    const orderDetails = document.getElementById('order-details');
+    const successMessage = document.getElementById('success-message');
+    const orderError = document.getElementById('order-error');
+    const checkoutButton = document.getElementById('checkout-button');
+
+    function showOrderError(message) {
+      orderError.textContent = message;
+      orderError.style.display = 'block';
+    }
+
+    function clearMessages() {
+      orderError.style.display = 'none';
+      successMessage.style.display = 'none';
+      hideBanner();
+    }
+
+    function formatDate(date) {
+      if (!date) return 'Date unavailable';
+
+      const parsed = new Date(date);
+
+      if (Number.isNaN(parsed.getTime())) {
+        return escapeHtml(date);
+      }
+
+      return parsed.toLocaleDateString();
+    }
+
+    async function loadOrders() {
+      clearMessages();
+
+      orderList.innerHTML =
+        '<p class="empty-message">Loading orders...</p>';
+
+      const res = await apiFetch('/api/orders');
+
+      if (!res) {
+        orderList.innerHTML =
+          '<p class="empty-message">Orders could not be loaded.</p>';
+        return;
+      }
+
+      let body;
+
+      try {
+        body = await res.json();
+      } catch {
+        showOrderError('Invalid server response.');
+        return;
+      }
+
+      if (!res.ok) {
+        showOrderError(body.error || 'Unable to load orders.');
+        orderList.innerHTML =
+          '<p class="empty-message">Unable to load orders.</p>';
+        return;
+      }
+
+      const orders = body.data || [];
+
+      if (orders.length === 0) {
+        orderList.innerHTML =
+          '<p class="empty-message">You have no orders yet.</p>';
+        return;
+      }
+
+      orderList.innerHTML = orders.map(order => `
+        <div class="order-card">
+          <div class="order-top">
+            <span class="order-number">
+              Order #${escapeHtml(order.id)}
+            </span>
+
+            <span class="order-date">
+              ${formatDate(order.created_at)}
+            </span>
+          </div>
+
+          <p class="order-total">
+            $${Number(order.total).toFixed(2)}
+          </p>
+
+          <button
+            type="button"
+            onclick="loadOrderDetails(${Number(order.id)})">
+            View Details
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function loadOrderDetails(id) {
+      clearMessages();
+
+      orderDetails.innerHTML =
+        '<p class="empty-message">Loading order details...</p>';
+
+      const res = await apiFetch('/api/orders/' + encodeURIComponent(id));
+
+      if (!res) {
+        orderDetails.innerHTML =
+          '<p class="empty-message">Details could not be loaded.</p>';
+        return;
+      }
+
+      let order;
+
+      try {
+        order = await res.json();
+      } catch {
+        showOrderError('Invalid server response.');
+        return;
+      }
+
+      if (!res.ok) {
+        showOrderError(order.error || 'Unable to load order details.');
+        orderDetails.innerHTML =
+          '<p class="empty-message">Order details are unavailable.</p>';
+        return;
+      }
+
+      const items = order.items || [];
+
+      orderDetails.innerHTML = `
+        <div class="detail-row">
+          <span class="detail-label">Order Number</span>
+          <strong>#${escapeHtml(order.id)}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label">Order Date</span>
+          <strong>${formatDate(order.created_at)}</strong>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-label">Total</span>
+          <strong>$${Number(order.total).toFixed(2)}</strong>
+        </div>
+
+        <h3>Purchased Items</h3>
+
+        ${
+          items.length === 0
+          ? '<p class="empty-message">No items found.</p>'
+          : items.map(item => `
+            <div class="item-card">
+              <p><strong>Product #${escapeHtml(item.product_id)}</strong></p>
+              <p>Quantity: ${Number(item.qty)}</p>
+              <p>Unit Price: $${Number(item.unit_price).toFixed(2)}</p>
+            </div>
+          `).join('')
+        }
+      `;
+    }
+
+    async function checkout() {
+      clearMessages();
+
+      const confirmed = confirm(
+        'Are you sure you want to complete your purchase?'
+      );
+
+      if (!confirmed) return;
+
+      checkoutButton.disabled = true;
+      checkoutButton.textContent = 'Processing...';
+
+      try {
+        const res = await apiFetch('/api/orders', {
+          method: 'POST'
+        });
+
+        if (!res) return;
+
+        let body;
+
+        try {
+          body = await res.json();
+        } catch {
+          showOrderError('Invalid server response.');
+          return;
+        }
+
+        if (!res.ok) {
+          const messages = {
+            CART_EMPTY: 'Your cart is empty.',
+            AUTH_REQUIRED: 'Please log in before checkout.',
+            INSUFFICIENT_STOCK: 'A product does not have enough stock.'
+          };
+
+          showOrderError(
+            messages[body.error] || body.error || 'Checkout failed.'
+          );
+
+          return;
+        }
+
+        successMessage.textContent =
+          'Your order #' + body.id + ' was placed successfully!';
+
+        successMessage.style.display = 'block';
+
+        await loadOrders();
+        await loadOrderDetails(body.id);
+
+      } finally {
+        checkoutButton.disabled = false;
+        checkoutButton.textContent = 'Complete Purchase';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadOrders);
+  </script>
+
+</body>
+</html>
+
