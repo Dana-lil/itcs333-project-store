@@ -5,26 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catalog — Campus Marketplace</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; }
-    header { padding: 16px 24px; border-bottom: 2px solid #1a4f8a; }
-    header a { color: #1a4f8a; }
-    main { padding: 24px; }
-    .error-banner { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6c0;
-      padding: 10px 14px; border-radius: 4px; margin: 12px 0; display: none; }
-    .filters { display: flex; gap: 12px; margin-bottom: 16px; }
-    .filters input, .filters select { padding: 6px 8px; font-size: 14px; }
-    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-    .card { border: 1px solid #ccc; border-radius: 6px; padding: 12px; cursor: pointer; }
-    .card:hover { border-color: #1a4f8a; }
-    .card h3 { margin: 0 0 6px; font-size: 16px; }
-    .muted { color: #666; font-size: 13px; }
-    #detail { border: 1px solid #1a4f8a; border-radius: 6px; padding: 16px; margin-bottom: 16px; display: none; }
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --text: #1d2330;
+      --muted: #667085;
+      --line: #d9dde5;
+      --accent: #2457c5;
+      --error: #b42318;
+      --error-bg: #fdecea;
+      --ok: #0b6b3a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 24px; }
+    header h1 { font-size: 1.35rem; margin: 0 0 8px; }
+    nav a { color: var(--accent); text-decoration: none; margin-right: 18px; font-weight: 500; }
+    nav a:hover { text-decoration: underline; }
+    nav a.active { color: var(--text); font-weight: 700; }
+    main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+    .error-banner { background: var(--error-bg); color: var(--error); border: 1px solid #f5c6c0;
+      padding: 10px 14px; border-radius: 6px; margin: 12px 0; display: none; }
+    .filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filters input, .filters select { padding: .55rem .65rem; font: inherit; color: var(--text);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+    .filters input { flex: 1; min-width: 220px; }
+    .filters input:focus, .filters select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    .card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(36, 87, 197, .12); }
+    .card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .price { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .out { color: var(--error); font-size: .85rem; }
+    #detail { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; display: none; }
+    #detail h2 { margin-top: 0; }
+    #detail button { padding: .5rem 1rem; font: inherit; font-weight: 600; color: #fff;
+      background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
     <h1>Campus Marketplace — Catalog</h1>
-    <a href="/index.html">Home</a>
+    <nav>
+      <a href="/index.html">Home</a>
+      <a href="/catalog/" class="active">Catalog</a>
+      <a href="/auth/">Login</a>
+      <a href="/admin/">Admin</a>
+      <a href="/orders/">My Orders</a>
+    </nav>
   </header>
   <main>
     <div id="error-banner" class="error-banner" role="alert"></div>
@@ -78,9 +110,9 @@
       document.getElementById('catalog-list').innerHTML = body.data.map((p) => `
         <div class="card" onclick="showProduct(${p.id})">
           <h3>${escapeHtml(p.name)}</h3>
-          <div>$${Number(p.price).toFixed(2)}</div>
+          <div class="price">$${Number(p.price).toFixed(2)}</div>
           <div class="muted">${escapeHtml(categoryNames[p.category_id] || '')}</div>
-          <div class="muted">${p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</div>
+          <div class="${p.stock > 0 ? 'muted' : 'out'}">${p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</div>
         </div>`).join('');
     }
 
