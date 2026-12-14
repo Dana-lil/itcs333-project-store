@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -223,6 +222,17 @@
         flex-direction: column;
       }
     }
+    /* ---- team style (matches catalog, home, admin) ---- */
+    body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f6f8; color: #1d2330; }
+    header { background: #ffffff; color: #1d2330; border-bottom: 1px solid #d9dde5; padding: 16px 24px; }
+    header h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    header p { color: #667085; }
+    nav { margin-top: 8px; }
+    nav a { color: #2457c5; font-weight: 500; }
+    nav a:hover { text-decoration: underline; }
+    nav a.active { color: #1d2330; font-weight: 700; }
+    button { background: #2457c5; }
+    button:hover { background: #2457c5; opacity: 0.9; }
   </style>
 </head>
 
@@ -233,9 +243,11 @@
     <p>Track your purchases and view your order details.</p>
 
     <nav>
-      <a href="/">Home</a>
+      <a href="/index.html">Home</a>
       <a href="/catalog/">Catalog</a>
-      <a href="/orders/">My Orders</a>
+      <a href="/auth/">Login</a>
+      <a href="/admin/">Admin</a>
+      <a href="/orders/" class="active">My Orders</a>
     </nav>
   </header>
 
@@ -313,214 +325,3 @@
     const checkoutButton = document.getElementById('checkout-button');
 
     function showOrderError(message) {
-      orderError.textContent = message;
-      orderError.style.display = 'block';
-    }
-
-    function clearMessages() {
-      orderError.style.display = 'none';
-      successMessage.style.display = 'none';
-      hideBanner();
-    }
-
-    function formatDate(date) {
-      if (!date) return 'Date unavailable';
-
-      const parsed = new Date(date);
-
-      if (Number.isNaN(parsed.getTime())) {
-        return escapeHtml(date);
-      }
-
-      return parsed.toLocaleDateString();
-    }
-
-    async function loadOrders() {
-      clearMessages();
-
-      orderList.innerHTML =
-        '<p class="empty-message">Loading orders...</p>';
-
-      const res = await apiFetch('/api/orders');
-
-      if (!res) {
-        orderList.innerHTML =
-          '<p class="empty-message">Orders could not be loaded.</p>';
-        return;
-      }
-
-      let body;
-
-      try {
-        body = await res.json();
-      } catch {
-        showOrderError('Invalid server response.');
-        return;
-      }
-
-      if (!res.ok) {
-        showOrderError(body.error || 'Unable to load orders.');
-        orderList.innerHTML =
-          '<p class="empty-message">Unable to load orders.</p>';
-        return;
-      }
-
-      const orders = body.data || [];
-
-      if (orders.length === 0) {
-        orderList.innerHTML =
-          '<p class="empty-message">You have no orders yet.</p>';
-        return;
-      }
-
-      orderList.innerHTML = orders.map(order => `
-        <div class="order-card">
-          <div class="order-top">
-            <span class="order-number">
-              Order #${escapeHtml(order.id)}
-            </span>
-
-            <span class="order-date">
-              ${formatDate(order.created_at)}
-            </span>
-          </div>
-
-          <p class="order-total">
-            $${Number(order.total).toFixed(2)}
-          </p>
-
-          <button
-            type="button"
-            onclick="loadOrderDetails(${Number(order.id)})">
-            View Details
-          </button>
-        </div>
-      `).join('');
-    }
-
-    async function loadOrderDetails(id) {
-      clearMessages();
-
-      orderDetails.innerHTML =
-        '<p class="empty-message">Loading order details...</p>';
-
-      const res = await apiFetch('/api/orders/' + encodeURIComponent(id));
-
-      if (!res) {
-        orderDetails.innerHTML =
-          '<p class="empty-message">Details could not be loaded.</p>';
-        return;
-      }
-
-      let order;
-
-      try {
-        order = await res.json();
-      } catch {
-        showOrderError('Invalid server response.');
-        return;
-      }
-
-      if (!res.ok) {
-        showOrderError(order.error || 'Unable to load order details.');
-        orderDetails.innerHTML =
-          '<p class="empty-message">Order details are unavailable.</p>';
-        return;
-      }
-
-      const items = order.items || [];
-
-      orderDetails.innerHTML = `
-        <div class="detail-row">
-          <span class="detail-label">Order Number</span>
-          <strong>#${escapeHtml(order.id)}</strong>
-        </div>
-
-        <div class="detail-row">
-          <span class="detail-label">Order Date</span>
-          <strong>${formatDate(order.created_at)}</strong>
-        </div>
-
-        <div class="detail-row">
-          <span class="detail-label">Total</span>
-          <strong>$${Number(order.total).toFixed(2)}</strong>
-        </div>
-
-        <h3>Purchased Items</h3>
-
-        ${
-          items.length === 0
-          ? '<p class="empty-message">No items found.</p>'
-          : items.map(item => `
-            <div class="item-card">
-              <p><strong>Product #${escapeHtml(item.product_id)}</strong></p>
-              <p>Quantity: ${Number(item.qty)}</p>
-              <p>Unit Price: $${Number(item.unit_price).toFixed(2)}</p>
-            </div>
-          `).join('')
-        }
-      `;
-    }
-
-    async function checkout() {
-      clearMessages();
-
-      const confirmed = confirm(
-        'Are you sure you want to complete your purchase?'
-      );
-
-      if (!confirmed) return;
-
-      checkoutButton.disabled = true;
-      checkoutButton.textContent = 'Processing...';
-
-      try {
-        const res = await apiFetch('/api/orders', {
-          method: 'POST'
-        });
-
-        if (!res) return;
-
-        let body;
-
-        try {
-          body = await res.json();
-        } catch {
-          showOrderError('Invalid server response.');
-          return;
-        }
-
-        if (!res.ok) {
-          const messages = {
-            CART_EMPTY: 'Your cart is empty.',
-            AUTH_REQUIRED: 'Please log in before checkout.',
-            INSUFFICIENT_STOCK: 'A product does not have enough stock.'
-          };
-
-          showOrderError(
-            messages[body.error] || body.error || 'Checkout failed.'
-          );
-
-          return;
-        }
-
-        successMessage.textContent =
-          'Your order #' + body.id + ' was placed successfully!';
-
-        successMessage.style.display = 'block';
-
-        await loadOrders();
-        await loadOrderDetails(body.id);
-
-      } finally {
-        checkoutButton.disabled = false;
-        checkoutButton.textContent = 'Complete Purchase';
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', loadOrders);
-  </script>
-
-</body>
-</html>
-
