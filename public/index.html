@@ -5,20 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Campus Marketplace</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; }
-    header { padding: 16px 24px; border-bottom: 2px solid #1a4f8a; }
-    main { padding: 24px; }
-    .error-banner { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6c0;
-      padding: 10px 14px; border-radius: 4px; margin: 12px 0; display: none; }
-    .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .card { border: 1px solid #ccc; border-radius: 6px; padding: 12px; }
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --text: #1d2330;
+      --muted: #667085;
+      --line: #d9dde5;
+      --accent: #2457c5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 24px; }
+    header h1 { font-size: 1.35rem; margin: 0 0 8px; }
+    nav a { color: var(--accent); text-decoration: none; margin-right: 18px; font-weight: 500; }
+    nav a:hover { text-decoration: underline; }
+    nav a.active { color: var(--text); font-weight: 700; }
+    main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    .error-banner { background: #fdecea; color: #b42318; border: 1px solid #f5c6c0;
+      padding: 10px 14px; border-radius: 6px; margin: 12px 0; display: none; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .card p { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
   </style>
 </head>
 <body>
   <header>
     <h1>Campus Marketplace</h1>
-        <nav id="nav">
-      <a href="/index.html">Home</a>
+    <nav id="nav">
+      <a href="/index.html" class="active">Home</a>
       <a href="/catalog/">Catalog</a>
       <a href="/auth/">Login</a>
       <a href="/admin/">Admin</a>
