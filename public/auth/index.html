@@ -248,11 +248,11 @@
 
       if (r.ok && mode === 'login') {
         showMessage('');
-        showUser(r.data);
+        window.location.href = "/index.html";
       } else if (r.ok) {
         // Registered: log in right away with the same credentials.
         const l = await api('/login', 'POST', payload);
-        if (l.ok) { showMessage(''); showUser(l.data); }
+        if (l.ok) { showMessage(''); window.location.href = "/index.html"; }
         else { setMode('login'); showMessage('Account created. Log in to continue.', 'ok'); }
       } else {
         const code = errorCode(r.data);
